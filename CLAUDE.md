@@ -355,6 +355,7 @@ Auto-setup-remote is enabled for pushing new branches. Git LFS is configured. Cr
 - Android Studio and android-tools installed
 - ADB enabled system-wide
 - nix-ld enabled for running Android SDK dynamically linked executables (AAPT2, CMake, Ninja, NDK tools) with graphics support (libgbm)
+- nix-ld also includes libraries needed by the Android emulator CLI (libpulseaudio, libpng, zlib, util-linux, libxi, libxkbfile, libice, libsm, libbsd) so its Qt xcb plugin and audio/image deps resolve
 - Environment variables configured in home.nix:
   - ANDROID_HOME: $HOME/Android/Sdk
   - PATH includes emulator and platform-tools
