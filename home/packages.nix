@@ -12,6 +12,16 @@ let
       done
     '';
   });
+
+  # Android emulator with host GPU rendering on NixOS. The SDK's emulator ships
+  # its own Vulkan loader, which can't find Mesa's ICDs, and needs libglvnd's
+  # libGL for its GLX probe. Usage: android-emulator -avd <name> [emulator flags]
+  # (VK_ICD_FILENAMES can be overridden for a non-AMD GPU.)
+  android-emulator = pkgs.writeShellScriptBin "android-emulator" ''
+    export VK_ICD_FILENAMES="''${VK_ICD_FILENAMES:-/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json}"
+    export LD_LIBRARY_PATH="${pkgs.libglvnd}/lib:/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+    exec "$HOME/Android/Sdk/emulator/emulator" -gpu host -no-audio "$@"
+  '';
 in
 {
   home.packages = [
@@ -24,6 +34,7 @@ in
     pkgs.android-studio
     pkgs.android-tools
     pkgs.jdk17
+    android-emulator
     pkgs.dotslash
 
     # Dev

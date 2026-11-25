@@ -355,7 +355,8 @@ Auto-setup-remote is enabled for pushing new branches. Git LFS is configured. Cr
 - Android Studio and android-tools installed
 - ADB enabled system-wide
 - nix-ld enabled for running Android SDK dynamically linked executables (AAPT2, CMake, Ninja, NDK tools) with graphics support (libgbm)
-- nix-ld also includes libraries needed by the Android emulator CLI (libpulseaudio, libpng, zlib, util-linux, libxi, libxkbfile, libice, libsm, libbsd) so its Qt xcb plugin and audio/image deps resolve
+- nix-ld also includes libraries needed by the Android emulator CLI (libpulseaudio, libpng, zlib, util-linux, libxi, libxkbfile, libice, libsm, libbsd, libglvnd) so its Qt xcb plugin and audio/image deps resolve
+- `android-emulator` wrapper (home/packages.nix) launches the SDK emulator with `-gpu host -no-audio`, points `VK_ICD_FILENAMES` at Mesa's RADV ICD (`/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json`, overridable via env) and adds libglvnd's GLX to `LD_LIBRARY_PATH`, because the emulator's bundled Vulkan loader can't find Mesa ICDs on NixOS. Usage: `android-emulator -avd <name> [flags]`
 - Environment variables configured in home.nix:
   - ANDROID_HOME: $HOME/Android/Sdk
   - PATH includes emulator and platform-tools

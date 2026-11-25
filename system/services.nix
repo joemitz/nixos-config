@@ -20,7 +20,7 @@
       mesa libgbm
       # Android emulator (CLI): audio, image, Qt xcb plugin deps
       libpulseaudio libpng zlib util-linux.lib
-      libxi libxkbfile libice libsm libbsd
+      libxi libxkbfile libice libsm libbsd libglvnd
     ];
   };
 
