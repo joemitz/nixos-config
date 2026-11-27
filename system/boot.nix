@@ -5,24 +5,10 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
 
-  # Use 6.6 LTS kernel to avoid AMD GPU bug in kernel 6.12.10+
-  # See: https://bbs.archlinux.org/viewtopic.php?id=303556
+  # Kept on 6.6 LTS (originally pinned for an AMD GPU bug in 6.12.10+, see
+  # https://bbs.archlinux.org/viewtopic.php?id=303556). Switched to NVIDIA RTX 3070;
+  # revisit moving to linuxPackages_6_18 once the NVIDIA setup is stable.
   boot.kernelPackages = pkgs.linuxPackages_6_6;
-
-  # Load AMD GPU driver early in boot (fixes display detection before SDDM starts)
-  boot.initrd.kernelModules = [ "amdgpu" ];
-
-  # AMD GPU kernel parameters for suspend/resume stability
-  # amdgpu.runpm=0: Disable runtime PM (prevents GPU power state issues on RX 6600 XT)
-  # amdgpu.gpu_recovery=1: Enable GPU recovery on errors
-  # amdgpu.dc_mst_support=0: Disable DisplayPort MST (not needed for single monitor, fixes ACT timeout errors after resume)
-  # amdgpu.dcdebugmask=0x10: Disable Panel Self Refresh (PSR), suspected cause of kwin losing its DRM device / "no outputs" after wake (2026-11-16)
-  boot.kernelParams = [
-    "amdgpu.runpm=0"
-    "amdgpu.gpu_recovery=1"
-    "amdgpu.dc_mst_support=0"
-    "amdgpu.dcdebugmask=0x10"
-  ];
 
   # Root impermanence: Rollback root subvolume to pristine state on boot.
   # Runs as a systemd initrd service (required for NixOS 26.05+ where systemd initrd is default).

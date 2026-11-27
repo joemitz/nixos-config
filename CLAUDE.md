@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is a NixOS configuration repository using flakes and home-manager. The system is configured for user `joemitz` on hostname `nixos` running KDE Plasma 6 on x86_64-linux (AMD CPU + GPU). Claude Code is installed via a flake input from `github:sadjow/claude-code-nix`.
+This is a NixOS configuration repository using flakes and home-manager. The system is configured for user `joemitz` on hostname `nixos` running KDE Plasma 6 on x86_64-linux (AMD CPU, NVIDIA RTX 3070 GPU). Claude Code is installed via a flake input from `github:sadjow/claude-code-nix`.
 
 ## Core Architecture
 
@@ -17,7 +17,7 @@ nixos-config/
 │   ├── index.nix               # Main entry point (imports all modules)
 │   ├── hardware-configuration.nix  # Hardware-specific configuration (auto-generated)
 │   ├── boot.nix                # Boot loader, kernel, impermanence rollback
-│   ├── hardware.nix            # AMD GPU, Bluetooth, firmware, filesystem mounts
+│   ├── hardware.nix            # NVIDIA GPU, Bluetooth, firmware, filesystem mounts
 │   ├── networking.nix          # Networking, firewall, SSH, Tailscale
 │   ├── desktop.nix             # KDE Plasma, SDDM, audio, printing
 │   ├── users.nix               # User accounts, timezone, locale, security
@@ -73,7 +73,7 @@ nixos-config/
 - Git hooks disabled globally (`core.hooksPath = "/dev/null"`)
 - Auto-commits configuration changes after successful rebuilds via `nhs` alias
 - Btrfs filesystem with compression (zstd) and snapshots via Snapper
-- LTS kernel to avoid AMD GPU bugs in newer kernels
+- LTS kernel (6.6) pinned; originally for AMD GPU bugs in newer kernels
 - Binary caches configured: cache.nixos.org, claude-code.cachix.org
 - Pinned and unstable nixpkgs inputs for specific use cases:
   - `nixpkgs-tiny4linux`: Pinned to 2c3e5ec (avoid Rust updates)
@@ -158,7 +158,7 @@ The activation script ensures proper file ownership to allow NH to update flake.
 
 **System Configuration** (modular structure in system/):
 - **boot.nix**: systemd-boot with EFI, kernel 6.6 LTS (pkgs.linuxPackages_6_6), root rollback via systemd initrd service. Subvolume deletion uses bash built-ins instead of grep/cut (unavailable in initrd), ensuring reliable impermanence boot rollback
-- **hardware.nix**: AMD GPU with amdgpu driver early loading, hardware acceleration, Bluetooth with power-on-boot enabled, firmware updates, OpenSUSE home subvolume mount
+- **hardware.nix**: NVIDIA RTX 3070 (open kernel modules, modesetting, power management), hardware acceleration, Bluetooth with power-on-boot enabled, firmware updates, OpenSUSE home subvolume mount
 - **desktop.nix**: KDE Plasma 6 with SDDM (Wayland enabled, breeze theme, Opal wallpaper background, NumLock enabled), PipeWire audio, printing with CUPS browsing disabled (browsing=false, cups-browsed service disabled to prevent duplicate printers) and Avahi for mDNS (.local hostname resolution and printer discovery), kde-rounded-corners, native Wayland support for Electron apps (NIXOS_OZONE_WL), XDG Desktop Portal for screen sharing
 - **networking.nix**: NetworkManager, Wake-on-LAN on enp6s0, Tailscale VPN, firewall disabled (all ports open), OpenSSH (port 22, password auth enabled)
 - **users.nix**: User accounts (joemitz with groups: networkmanager, wheel, docker, kvm, input; root), timezone (America/Los_Angeles), locale, polkit, passwordless sudo. Input group membership enables dotool keystroke injection for Handy dictation on Wayland
@@ -298,30 +298,28 @@ Auto-setup-remote is enabled for pushing new branches. Git LFS is configured. Cr
 - Unfree packages are allowed system-wide
 - The configuration auto-commits successfully applied changes to track system generations
 - All .nix files and flake.lock have ownership fixed on activation to allow NH updates
-- Using 6.6 LTS kernel to avoid AMD GPU bug in 6.12.10+ (see https://bbs.archlinux.org/viewtopic.php?id=303556)
-- AMD GPU driver loaded early in initrd for proper display detection before SDDM
+- Using 6.6 LTS kernel (originally to avoid an AMD GPU bug in 6.12.10+, see https://bbs.archlinux.org/viewtopic.php?id=303556; kept for now while on NVIDIA)
+- NVIDIA driver (open kernel modules) set as the video driver; the old amdgpu early-load initrd module was removed
 - KVM module (kvm-amd) enabled for virtualization
 - AMD CPU microcode updates enabled
 - Module function parameters: Modules using no parameters use `_:` instead of `{ ... }:` for clarity. Only explicitly required parameters are included in module headers.
 
 ## Hardware & Kernel
 
-**AMD GPU Configuration**:
-- Driver: amdgpu (loaded early in boot via initrd)
+**NVIDIA GPU Configuration** (replaced the AMD RX 6600 XT, 2026-11-27):
+- GPU: NVIDIA RTX 3070 (Ampere). Video driver set to "nvidia" with the open kernel modules (`hardware.nvidia.open = true`)
+- Modesetting enabled (`hardware.nvidia.modesetting.enable = true`)
+- `hardware.nvidia.powerManagement.enable = true`: saves VRAM across suspend/resume
 - Hardware acceleration enabled (32-bit support included)
-- Video driver explicitly set to "amdgpu"
-- Kernel parameters configured for RX 6600 XT stability:
-  - `amdgpu.runpm=0`: Disable runtime power management (prevents GPU power state issues on suspend/resume)
-  - `amdgpu.gpu_recovery=1`: Enable GPU recovery on errors
-  - `amdgpu.dc_mst_support=0`: Disable DisplayPort MST (not needed for single monitor, fixes ACT timeout errors after resume)
-  - `amdgpu.dcdebugmask=0x10`: Disable Panel Self Refresh (PSR), suspected cause of kwin losing its DRM device / "no outputs" after wake (added 2026-11-16, under test)
+- The old AMD-only settings were removed: the amdgpu initrd module and the `amdgpu.*` kernel parameters (runpm, gpu_recovery, dc_mst_support, dcdebugmask)
+- Vulkan ICD for the NVIDIA GPU is at `/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json`
 
-**Kernel**: 6.6 LTS (linuxPackages_6_6) to avoid stability issues with newer kernels on AMD GPUs
+**Kernel**: 6.6 LTS (linuxPackages_6_6). Plan: revisit moving to linuxPackages_6_18 once the NVIDIA setup is stable (noted in boot.nix)
 
 **Swap**:
 - 15.1 GiB swap partition on NVMe (/dev/nvme0n1p3, label: nixos-swap)
 - Configured in hardware-configuration.nix: `/dev/disk/by-label/nixos-swap`
-- Required for AMD GPU suspend/resume: amdgpu driver needs swap to evacuate 8GB VRAM during suspend
+- Swap backs the GPU VRAM save during suspend (was amdgpu-specific; now handled by NVIDIA `powerManagement`)
 - OpenSUSE swap (sda3) masked by UUID to prevent auto-activation by systemd
 - UUID-based masking (549e5677-dc32-4b89-81c7-1c83b3eed996) persists even if device names change (sda→sdb)
 - Suspend/resume: Fully working (ShapeCorners suspend/resume workaround removed, fixed in Plasma 6.6)
@@ -356,7 +354,7 @@ Auto-setup-remote is enabled for pushing new branches. Git LFS is configured. Cr
 - ADB enabled system-wide
 - nix-ld enabled for running Android SDK dynamically linked executables (AAPT2, CMake, Ninja, NDK tools) with graphics support (libgbm)
 - nix-ld also includes libraries needed by the Android emulator CLI (libpulseaudio, libpng, zlib, util-linux, libxi, libxkbfile, libice, libsm, libbsd, libglvnd) so its Qt xcb plugin and audio/image deps resolve
-- `android-emulator` wrapper (home/packages.nix) launches the SDK emulator with `-gpu host -no-audio`, points `VK_ICD_FILENAMES` at Mesa's RADV ICD (`/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json`, overridable via env) and adds libglvnd's GLX to `LD_LIBRARY_PATH`, because the emulator's bundled Vulkan loader can't find Mesa ICDs on NixOS. Usage: `android-emulator -avd <name> [flags]`
+- `android-emulator` wrapper (home/packages.nix) launches the SDK emulator with `-gpu host -no-audio`, points `VK_ICD_FILENAMES` at the NVIDIA ICD (`/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json`, overridable via env) and adds libglvnd's GLX to `LD_LIBRARY_PATH`, because the emulator's bundled Vulkan loader can't find the system ICDs on NixOS. (Was Mesa RADV for the AMD GPU.) Usage: `android-emulator -avd <name> [flags]`
 - Environment variables configured in home.nix:
   - ANDROID_HOME: $HOME/Android/Sdk
   - PATH includes emulator and platform-tools
