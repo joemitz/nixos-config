@@ -158,7 +158,7 @@ The activation script ensures proper file ownership to allow NH to update flake.
 
 **System Configuration** (modular structure in system/):
 - **boot.nix**: systemd-boot with EFI, kernel 6.6 LTS (pkgs.linuxPackages_6_6), root rollback via systemd initrd service. Subvolume deletion uses bash built-ins instead of grep/cut (unavailable in initrd), ensuring reliable impermanence boot rollback
-- **hardware.nix**: NVIDIA RTX 3070 (open kernel modules, modesetting, power management), hardware acceleration, Bluetooth with power-on-boot enabled, firmware updates, OpenSUSE home subvolume mount
+- **hardware.nix**: NVIDIA RTX 3070 (open kernel modules, modesetting, power management), hardware acceleration, Bluetooth with power-on-boot enabled, firmware updates
 - **desktop.nix**: KDE Plasma 6 with SDDM (Wayland enabled, breeze theme, Opal wallpaper background, NumLock enabled), PipeWire audio, printing with CUPS browsing disabled (browsing=false, cups-browsed service disabled to prevent duplicate printers) and Avahi for mDNS (.local hostname resolution and printer discovery), kde-rounded-corners, native Wayland support for Electron apps (NIXOS_OZONE_WL), XDG Desktop Portal for screen sharing
 - **networking.nix**: NetworkManager, Wake-on-LAN on enp6s0, Tailscale VPN, firewall disabled (all ports open), OpenSSH (port 22, password auth enabled)
 - **users.nix**: User accounts (joemitz with groups: networkmanager, wheel, docker, kvm, input; root), timezone (America/Los_Angeles), locale, polkit, passwordless sudo. Input group membership enables dotool keystroke injection for Handy dictation on Wayland
@@ -320,8 +320,6 @@ Auto-setup-remote is enabled for pushing new branches. Git LFS is configured. Cr
 - 15.1 GiB swap partition on NVMe (/dev/nvme0n1p3, label: nixos-swap)
 - Configured in hardware-configuration.nix: `/dev/disk/by-label/nixos-swap`
 - Swap backs the GPU VRAM save during suspend (was amdgpu-specific; now handled by NVIDIA `powerManagement`)
-- OpenSUSE swap (sda3) masked by UUID to prevent auto-activation by systemd
-- UUID-based masking (549e5677-dc32-4b89-81c7-1c83b3eed996) persists even if device names change (sda→sdb)
 - Suspend/resume: Fully working (ShapeCorners suspend/resume workaround removed, fixed in Plasma 6.6)
 
 **Filesystem**:
@@ -333,7 +331,6 @@ Auto-setup-remote is enabled for pushing new branches. Git LFS is configured. Cr
 - /persist-dotfiles: User configs and application data (.config, .local, .ssh, .claude, etc.)
 - /persist-userfiles: User documents and projects (nixos-config, anova, Documents, Downloads, etc.)
 - All home files not explicitly persisted are wiped on reboot (stateless home)
-- OpenSUSE home subvolume mounted at /mnt/opensuse (read-only, for accessing files from OpenSUSE installation)
 
 **Snapper Snapshots**:
 - Configured for persist-root, persist-dotfiles, and persist-userfiles
