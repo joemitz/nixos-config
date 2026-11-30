@@ -41,6 +41,9 @@
   boot.kernelModules = [ "uinput" ];
   services.udev.extraRules = ''
     KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput", GROUP="input", MODE="0660"
+
+    # Don't let the Apple Magic Keyboard (USB) wake the machine from suspend
+    ACTION=="add|change", SUBSYSTEM=="usb", ATTR{idVendor}=="05ac", ATTR{idProduct}=="029f", ATTR{power/wakeup}="disabled"
   '';
 
   # Enable Docker
