@@ -28,7 +28,6 @@ nixos-config/
 ├── home/
 │   ├── index.nix               # Main entry point (imports all modules)
 │   ├── packages.nix            # Home packages (apps, tools, custom packages)
-│   ├── opencode.nix            # Opencode CLI configuration
 │   ├── git.nix                 # Git configuration with aliases
 │   ├── ssh.nix                 # SSH configuration
 │   ├── direnv.nix              # Direnv with nix-direnv integration
@@ -169,8 +168,7 @@ The activation script ensures proper file ownership to allow NH to update flake.
 - **Filesystem**: Btrfs with subvolumes (@, @nix, @blank, @persist-root, @persist-dotfiles, @persist-userfiles) and zstd compression
 
 **User Configuration** (modular structure in home/):
-- **packages.nix**: All user packages organized by category - AWS (awscli2, awslogs), Android (android-studio, android-tools, jdk17, dotslash), Dev (watchman, claude-code, opencode from unstable, gh, github-copilot-cli, vscodium, nodejs_24, python3 (withPackages: pip, requests), devbox, jq, postman from unstable), Nix tools (nixd, nixpkgs-fmt, nixf, statix, deadnix, sops, nvd), Dictation (handy from unstable, dotool), Media (audacity, tidal-hifi, vlc), Meetings (tiny4linux, zoom-us, guvcview), Productivity (google-chrome, teams-for-linux, slack, gimp, thunderbird), Remote Desktop (remmina, parsec-bin), Terminal (btop, eza). Uses pinned nixpkgs input for tiny4linux built from nixpkgs-tiny4linux (to avoid unnecessary rebuilds on Rust updates). VSCodium is customized via overrideAttrs to blank out the letterpress logo SVG in empty editor groups (dark, light, hcDark, hcLight variants). Module header cleaned to include only required parameters (removed unused `config`). Note: tmux enabled via programs.tmux in tmux.nix, not listed here
-- **opencode.nix**: Opencode CLI configuration with Claude Sonnet 5 model (reads ANTHROPIC_API_KEY from ~/.config/secrets.env automatically)
+- **packages.nix**: All user packages organized by category - AWS (awscli2, awslogs), Android (android-studio, android-tools, jdk17, dotslash), Dev (watchman, claude-code, gh, github-copilot-cli, vscodium, nodejs_24, python3 (withPackages: pip, requests), devbox, jq, postman from unstable), Nix tools (nixd, nixpkgs-fmt, nixf, statix, deadnix, sops, nvd), Dictation (handy from unstable, dotool), Media (audacity, tidal-hifi, vlc), Meetings (tiny4linux, zoom-us, guvcview), Productivity (google-chrome, teams-for-linux, slack, gimp, thunderbird), Remote Desktop (remmina, parsec-bin), Terminal (btop, eza). Uses pinned nixpkgs input for tiny4linux built from nixpkgs-tiny4linux (to avoid unnecessary rebuilds on Rust updates). VSCodium is customized via overrideAttrs to blank out the letterpress logo SVG in empty editor groups (dark, light, hcDark, hcLight variants). Module header cleaned to include only required parameters (removed unused `config`). Note: tmux enabled via programs.tmux in tmux.nix, not listed here
 - **git.nix**: Git with gitFull package, user config, useful aliases (co, st, br, hi, lb, ma, type, dump, pu, ad, ch, cp), editor set to nano, LFS support, libsecret credential helper (KDE Wallet)
 - **ssh.nix**: SSH configuration with macbook host (192.168.0.232) and nixos-server host (192.168.0.115), modernized to use settings format
 - **direnv.nix**: direnv with bash integration and nix-direnv support
@@ -438,7 +436,7 @@ nix-shell -p sops --run "sops --set '[\"npm_token\"] \"<value>\"' secrets/secret
 3. Rebuild: `nhs`
 
 **Managed Secrets**:
-- API Keys: NPM_TOKEN, OPENAI_API_KEY, ANTHROPIC_API_KEY, CIRCLECI_TOKEN
+- API Keys: NPM_TOKEN, OPENAI_API_KEY, CIRCLECI_TOKEN (ANTHROPIC_API_KEY was removed from sops; `nhs` runs `claude -p` with `env -u ANTHROPIC_API_KEY` so it uses the subscription login)
 - Android: ANDROID_RELEASE_KEYSTORE_PASSWORD, ANDROID_RELEASE_KEY_PASSWORD, ANDROID_KEYSTORE_PASSWORD
 - Production: APC_WSS_ADMIN_BEARER_TOKEN, APC_WSS_FIREBASE_ADMIN_CONFIG, APC_WSS_A3_PG_PASSWORD
 
@@ -504,7 +502,7 @@ The secrets.env template includes both secrets and non-secret constants:
 - PATH includes `$HOME/.local/bin` for native Claude Code installation and other local binaries
 - Shell aliases: `ls`→`eza`, `top`→`btop`, `code`→`codium`, `c`→`claude`, `nano`→`micro`, `zzz`→`systemctl suspend`, `needsrestart`→`_check_needs_restart`
 - Helper function `_check_needs_restart`: Checks if running system is out of sync with active generation by comparing kernel/systemd packages in nvd diff output (column 3). Returns reboot recommendation or status message.
-- `nhs` alias: Full rebuild + auto-commit + push workflow (invokes Claude Haiku to generate commit message and update CLAUDE.md with important changes only)
+- `nhs` alias: Full rebuild + auto-commit + push workflow (invokes Claude Haiku via `env -u ANTHROPIC_API_KEY claude -p` to generate commit message and update CLAUDE.md with important changes only)
 - `nhb` alias: Stage for boot + auto-commit + push workflow
 
 ## Network & Remote Access

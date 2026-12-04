@@ -10,7 +10,6 @@
     secrets = {
       "npm_token" = { owner = "joemitz"; };
       "openai_api_key" = { owner = "joemitz"; };
-      "anthropic_api_key" = { owner = "joemitz"; };
       "circleci_token" = { owner = "joemitz"; };
       "android_release_keystore_password" = { owner = "joemitz"; };
       "android_release_key_password" = { owner = "joemitz"; };
@@ -27,7 +26,6 @@
       content = ''
         export NPM_TOKEN="${config.sops.placeholder.npm_token}"
         export OPENAI_API_KEY="${config.sops.placeholder.openai_api_key}"
-        export ANTHROPIC_API_KEY="${config.sops.placeholder.anthropic_api_key}"
         export CIRCLECI_TOKEN="${config.sops.placeholder.circleci_token}"
         export ANDROID_RELEASE_KEYSTORE_PASSWORD="${config.sops.placeholder.android_release_keystore_password}"
         export ANDROID_RELEASE_KEY_PASSWORD="${config.sops.placeholder.android_release_key_password}"
