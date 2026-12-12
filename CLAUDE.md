@@ -478,6 +478,7 @@ The secrets.env template includes both secrets and non-secret constants:
 - Installed via `home/packages.nix` (built from stable `pkgs.callPackage`, NOT pkgs-unstable: the wrapper sets LD_LIBRARY_PATH, which leaks into child processes such as kde-open, so its libs must use the same glibc as the system or browser login silently fails with a GLIBC_2.43 error), launched as `claude-desktop`
 - No hardcoded version or hash: the derivation parses the apt `Packages` index (`claude-desktop-packages` flake input) and builds the newest `claude-desktop` entry. `nhs` refreshes that input on every rebuild; to update manually, run `nix flake update claude-desktop-packages`
 - Patches the bundled VM code (firmware, virtiofsd paths) to point at nix store paths. If the build fails with "Could not identify Claude Desktop VM code chunk" or "failed to patch ..." after an upstream release, the patch regexes in `pkgs/claude-desktop.nix` need updating
+- Also patches the app's hardcoded PATH allowlist (spawned processes such as kde-open) to add `/etc/profiles/per-user/$USER/bin`. Without it, "Continue with Google" fails with "Could not find the program 'firefox'" because the home-manager profile is missing from PATH. The build fails with "Could not find Claude Desktop PATH allowlist to patch" if upstream changes that allowlist
 
 **Devbox** (pkgs/devbox.nix):
 - Instant, easy, predictable shells and containers

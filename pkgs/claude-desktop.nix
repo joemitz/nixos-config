@@ -207,6 +207,23 @@ stdenv.mkDerivation (finalAttrs: {
       s{return ([A-Za-z0-9_\$]+)\.replace\("OVMF_CODE","OVMF_VARS"\)\.replace\("AAVMF_CODE","AAVMF_VARS"\)}{return $1.replace("OVMF_CODE","OVMF_VARS").replace("AAVMF_CODE","AAVMF_VARS").replace("edk2-aarch64-code.fd","edk2-arm-vars.fd")} or die "failed to patch firmware vars path\n";
     ' "$vmChunk"
 
+    # The app narrows PATH for everything it spawns to a hardcoded allowlist
+    # (/usr/bin ... /run/current-system/sw/bin). On NixOS that drops the
+    # home-manager profile, so KDE's kde-open cannot find `firefox` and
+    # "Continue with Google" shows "Could not find the program 'firefox'".
+    # Add the per-user profile (resolved from $USER at runtime) to the allowlist.
+    patchedPath=0
+    for f in "$asarRoot"/.vite/build/*.js; do
+      if grep -qF '"/run/current-system/sw/bin","/run/current-system/profile/bin"]' "$f"; then
+        perl -0pi -e 's{"/run/current-system/profile/bin"\]}{"/run/current-system/profile/bin","/etc/profiles/per-user/"+(process.env.USER||process.env.LOGNAME||"nobody")+"/bin"]}g' "$f"
+        patchedPath=$((patchedPath + 1))
+      fi
+    done
+    if [[ "$patchedPath" -eq 0 ]]; then
+      echo "Could not find Claude Desktop PATH allowlist to patch" >&2
+      exit 1
+    fi
+
     rm "$out/lib/claude-desktop/resources/app.asar"
     asar pack --unpack "*.node" "$asarRoot" "$out/lib/claude-desktop/resources/app.asar"
 
