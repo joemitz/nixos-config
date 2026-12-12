@@ -1,4 +1,4 @@
-{ pkgs, pkgs-unstable, claude-code, tiny4linux, pkgs-tiny4linux, ... }:
+{ pkgs, pkgs-unstable, claude-code, claude-desktop-packages, tiny4linux, pkgs-tiny4linux, ... }:
 
 let
   # Blank out the "letterpress" logo shown in an empty editor group (no tabs
@@ -40,6 +40,7 @@ in
     # Dev
     pkgs.watchman
     claude-code.packages.x86_64-linux.default
+    (pkgs-unstable.callPackage ../pkgs/claude-desktop.nix { packagesFile = claude-desktop-packages; })
     pkgs-unstable.opencode
     pkgs.nerd-fonts.jetbrains-mono
     pkgs.gh

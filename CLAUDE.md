@@ -45,12 +45,14 @@ nixos-config/
 │   └── secrets-template.yaml  # Template (not committed)
 └── pkgs/
     ├── tiny4linux.nix         # Custom OBSBOT Tiny2 camera package
-    └── devbox.nix             # Custom devbox package (tracks upstream releases)
+    ├── devbox.nix             # Custom devbox package (tracks upstream releases)
+    └── claude-desktop.nix     # Claude Desktop Linux beta, repackaged from Anthropic's apt repo
 ```
 
 **Flake Structure**:
-- `flake.nix`: Main entry point defining inputs (nixpkgs stable, nixpkgs-unstable, home-manager, claude-code, sops-nix, tiny4linux, impermanence, pinned nixpkgs for tiny4linux) and outputs
+- `flake.nix`: Main entry point defining inputs (nixpkgs stable, nixpkgs-unstable, home-manager, claude-code, sops-nix, tiny4linux, claude-desktop-packages, impermanence, pinned nixpkgs for tiny4linux) and outputs
   - `nixpkgs-unstable`: Tracking nixos-unstable channel for packages only available in unstable
+  - `claude-desktop-packages`: Non-flake input pointing at Anthropic's apt `binary-amd64/Packages` index. Its locked hash determines which Claude Desktop version gets built (see Custom Packages)
 - `system/index.nix`: Main system configuration entry point (imports all system modules)
 - `system/*.nix`: Modular system configuration split by concern (boot, hardware, networking, desktop, users, secrets, services, persistence, snapper)
 - `home/index.nix`: Main home-manager entry point (imports all home modules)
@@ -88,8 +90,9 @@ This alias:
 1. Switches to the config directory
 2. Runs `deadnix -e .` to remove unused code (arguments, variables, let bindings)
 3. Runs `statix fix .` to fix style issues (empty patterns, manual inherits, etc.)
-4. Runs `nh os switch`
-5. On success: invokes Claude Haiku to analyze git diff, update CLAUDE.md, and generate commit message
+4. Runs `nix flake update claude-desktop-packages` to pick up the latest Claude Desktop release (a failed fetch keeps the locked version and only prints a warning)
+5. Runs `nh os switch`
+6. On success: invokes Claude Haiku to analyze git diff, update CLAUDE.md, and generate commit message
 6. Reads commit message from temporary file in config directory
 7. Cleans up temporary commit message file
 8. Stages all changes with `git add -A`
@@ -168,7 +171,7 @@ The activation script ensures proper file ownership to allow NH to update flake.
 - **Filesystem**: Btrfs with subvolumes (@, @nix, @blank, @persist-root, @persist-dotfiles, @persist-userfiles) and zstd compression
 
 **User Configuration** (modular structure in home/):
-- **packages.nix**: All user packages organized by category - AWS (awscli2, awslogs), Android (android-studio, android-tools, jdk17, dotslash), Dev (watchman, claude-code, opencode from unstable, gh, github-copilot-cli, vscodium, nodejs_24, python3 (withPackages: pip, requests), devbox, jq, postman from unstable), Nix tools (nixd, nixpkgs-fmt, nixf, statix, deadnix, sops, nvd), Dictation (handy from unstable, dotool), Media (audacity, tidal-hifi, vlc), Meetings (tiny4linux, zoom-us, guvcview), Productivity (google-chrome, teams-for-linux, slack, gimp, thunderbird), Remote Desktop (remmina, parsec-bin), Terminal (btop, eza). Uses pinned nixpkgs input for tiny4linux built from nixpkgs-tiny4linux (to avoid unnecessary rebuilds on Rust updates). VSCodium is customized via overrideAttrs to blank out the letterpress logo SVG in empty editor groups (dark, light, hcDark, hcLight variants). Module header cleaned to include only required parameters (removed unused `config`). Note: tmux enabled via programs.tmux in tmux.nix, not listed here
+- **packages.nix**: All user packages organized by category - AWS (awscli2, awslogs), Android (android-studio, android-tools, jdk17, dotslash), Dev (watchman, claude-code, claude-desktop (pkgs/claude-desktop.nix), opencode from unstable, gh, github-copilot-cli, vscodium, nodejs_24, python3 (withPackages: pip, requests), devbox, jq, postman from unstable), Nix tools (nixd, nixpkgs-fmt, nixf, statix, deadnix, sops, nvd), Dictation (handy from unstable, dotool), Media (audacity, tidal-hifi, vlc), Meetings (tiny4linux, zoom-us, guvcview), Productivity (google-chrome, teams-for-linux, slack, gimp, thunderbird), Remote Desktop (remmina, parsec-bin), Terminal (btop, eza). Uses pinned nixpkgs input for tiny4linux built from nixpkgs-tiny4linux (to avoid unnecessary rebuilds on Rust updates). VSCodium is customized via overrideAttrs to blank out the letterpress logo SVG in empty editor groups (dark, light, hcDark, hcLight variants). Module header cleaned to include only required parameters (removed unused `config`). Note: tmux enabled via programs.tmux in tmux.nix, not listed here
 - **git.nix**: Git with gitFull package, user config, useful aliases (co, st, br, hi, lb, ma, type, dump, pu, ad, ch, cp), editor set to nano, LFS support, libsecret credential helper (KDE Wallet)
 - **ssh.nix**: SSH configuration with macbook host (192.168.0.232) and nixos-server host (192.168.0.115), modernized to use settings format
 - **direnv.nix**: direnv with bash integration and nix-direnv support
@@ -469,6 +472,12 @@ The secrets.env template includes both secrets and non-secret constants:
   - Uses `fetchCargoVendor` with preBuild hook to patch fetch-cargo-vendor-util (adds User-Agent header for crates.io compatibility)
   - Both GUI and CLI binaries wrapped with `WGPU_BACKEND=vulkan` for graphics backend support
   - Library paths: wayland, libxkbcommon, libGL, vulkan-loader
+
+**Claude Desktop** (pkgs/claude-desktop.nix):
+- Official Claude Desktop Linux beta, repackaged from `https://downloads.claude.ai/claude-desktop/apt/stable` (adapted from github:poeck/claude-desktop-nix-flake, whose auto-updater is broken)
+- Installed via `home/packages.nix` (built from `pkgs-unstable.callPackage`), launched as `claude-desktop`
+- No hardcoded version or hash: the derivation parses the apt `Packages` index (`claude-desktop-packages` flake input) and builds the newest `claude-desktop` entry. `nhs` refreshes that input on every rebuild; to update manually, run `nix flake update claude-desktop-packages`
+- Patches the bundled VM code (firmware, virtiofsd paths) to point at nix store paths. If the build fails with "Could not identify Claude Desktop VM code chunk" or "failed to patch ..." after an upstream release, the patch regexes in `pkgs/claude-desktop.nix` need updating
 
 **Devbox** (pkgs/devbox.nix):
 - Instant, easy, predictable shells and containers

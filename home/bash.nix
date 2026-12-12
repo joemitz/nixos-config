@@ -82,6 +82,11 @@ _:
         echo "Running statix to fix style issues..."
         statix fix .
 
+        # Pick up the latest Claude Desktop release (only this input; a failed
+        # fetch just keeps the currently locked version)
+        echo "Refreshing Claude Desktop version..."
+        nix flake update claude-desktop-packages || echo "warning: could not refresh claude-desktop-packages, using locked version"
+
         nh os $mode /home/joemitz/nixos-config
         local exit_code=$?
 
