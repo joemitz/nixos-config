@@ -7,10 +7,11 @@
 # `nix flake update claude-desktop-packages` re-fetches it and this derivation
 # picks the newest entry, so the app follows Anthropic's releases.
 #
-# Build with stable nixpkgs (pkgs), not pkgs-unstable: the wrapper's
-# LD_LIBRARY_PATH leaks into spawned processes (xdg-open -> kde-open), and
-# unstable's newer glibc/glib make them crash, so "Continue with Google" does
-# nothing.
+# Do NOT export LD_LIBRARY_PATH from the wrapper: it leaks into every process
+# the app spawns (xdg-open -> kde-open -> firefox) and breaks them with library
+# version mismatches, so "Continue with Google" silently does nothing. Libraries
+# go in the binaries' RPATH via runtimeDependencies instead. Build with stable
+# nixpkgs (pkgs) so libs match the system glibc.
 {
   lib,
   packagesFile,
@@ -168,6 +169,12 @@ stdenv.mkDerivation (finalAttrs: {
 
   buildInputs = runtimeLibs;
 
+  # Put the runtime libs in each binary's own RPATH (covers libs Electron
+  # dlopens) instead of exporting LD_LIBRARY_PATH from the wrapper: that
+  # variable is inherited by every process the app spawns (kde-open, firefox,
+  # git, ...) and breaks them with library version mismatches.
+  runtimeDependencies = map lib.getLib runtimeLibs;
+
   dontConfigure = true;
   dontBuild = true;
   dontStrip = true;
@@ -233,7 +240,6 @@ stdenv.mkDerivation (finalAttrs: {
   preFixup = ''
     gappsWrapperArgs+=(
       --prefix PATH : ${lib.makeBinPath runtimeBins}
-      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath runtimeLibs}
       --set-default ELECTRON_OZONE_PLATFORM_HINT auto
     )
   '';
