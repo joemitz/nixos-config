@@ -475,7 +475,7 @@ The secrets.env template includes both secrets and non-secret constants:
 
 **Claude Desktop** (pkgs/claude-desktop.nix):
 - Official Claude Desktop Linux beta, repackaged from `https://downloads.claude.ai/claude-desktop/apt/stable` (adapted from github:poeck/claude-desktop-nix-flake, whose auto-updater is broken)
-- Installed via `home/packages.nix` (built from `pkgs-unstable.callPackage`), launched as `claude-desktop`
+- Installed via `home/packages.nix` (built from stable `pkgs.callPackage`, NOT pkgs-unstable: the wrapper sets LD_LIBRARY_PATH, which leaks into child processes such as kde-open, so its libs must use the same glibc as the system or browser login silently fails with a GLIBC_2.43 error), launched as `claude-desktop`
 - No hardcoded version or hash: the derivation parses the apt `Packages` index (`claude-desktop-packages` flake input) and builds the newest `claude-desktop` entry. `nhs` refreshes that input on every rebuild; to update manually, run `nix flake update claude-desktop-packages`
 - Patches the bundled VM code (firmware, virtiofsd paths) to point at nix store paths. If the build fails with "Could not identify Claude Desktop VM code chunk" or "failed to patch ..." after an upstream release, the patch regexes in `pkgs/claude-desktop.nix` need updating
 

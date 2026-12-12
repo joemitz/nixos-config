@@ -6,6 +6,11 @@
 # `binary-amd64/Packages` metadata, pinned as a non-flake input in flake.nix.
 # `nix flake update claude-desktop-packages` re-fetches it and this derivation
 # picks the newest entry, so the app follows Anthropic's releases.
+#
+# Build with stable nixpkgs (pkgs), not pkgs-unstable: the wrapper's
+# LD_LIBRARY_PATH leaks into spawned processes (xdg-open -> kde-open), and
+# unstable's newer glibc/glib make them crash, so "Continue with Google" does
+# nothing.
 {
   lib,
   packagesFile,

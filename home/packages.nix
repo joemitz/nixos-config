@@ -40,7 +40,7 @@ in
     # Dev
     pkgs.watchman
     claude-code.packages.x86_64-linux.default
-    (pkgs-unstable.callPackage ../pkgs/claude-desktop.nix { packagesFile = claude-desktop-packages; })
+    (pkgs.callPackage ../pkgs/claude-desktop.nix { packagesFile = claude-desktop-packages; })
     pkgs-unstable.opencode
     pkgs.nerd-fonts.jetbrains-mono
     pkgs.gh
