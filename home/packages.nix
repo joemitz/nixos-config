@@ -25,10 +25,25 @@ let
 
   # Elgato Facecam only outputs raw UYVY, which Chromium/Electron can't use.
   # This converts it to YUYV on the v4l2loopback device /dev/video10 ("Facecam
-  # (converted)"). Run it during a call, Ctrl+C to stop (it holds the camera open).
+  # (converted)"). Runs as a user service (systemd.user.services.facecam-bridge below),
+  # so it holds the real camera open and streaming for the whole session.
+  # Finds the camera by name, so a changed /dev/videoN number doesn't matter.
   facecam-bridge = pkgs.writeShellScriptBin "facecam-bridge" ''
+    dev=""
+    for n in /sys/class/video4linux/video*; do
+      read -r name < "$n/name" || continue
+      read -r idx < "$n/index" || continue
+      case "$name" in
+        *converted*) ;;
+        *Facecam*) [ "$idx" = 0 ] && dev="/dev/''${n##*/}" ;;
+      esac
+    done
+    if [ -z "$dev" ]; then
+      echo "Elgato Facecam not found" >&2
+      exit 1
+    fi
     exec ${pkgs.ffmpeg}/bin/ffmpeg -hide_banner -loglevel warning \
-      -f v4l2 -input_format uyvy422 -video_size 1920x1080 -framerate 30 -i /dev/video1 \
+      -f v4l2 -input_format uyvy422 -video_size 1920x1080 -framerate 30 -i "$dev" \
       -pix_fmt yuyv422 -f v4l2 /dev/video10
   '';
 
@@ -40,6 +55,18 @@ let
   '';
 in
 {
+  # Start the Facecam bridge with the session; retry every few seconds so it also
+  # comes up when the camera is plugged in later.
+  systemd.user.services.facecam-bridge = {
+    Unit.Description = "Elgato Facecam UYVY to YUYV bridge (v4l2loopback)";
+    Service = {
+      ExecStart = "${facecam-bridge}/bin/facecam-bridge";
+      Restart = "always";
+      RestartSec = 5;
+    };
+    Install.WantedBy = [ "default.target" ];
+  };
+
   home.packages = [
 
     # AWS
