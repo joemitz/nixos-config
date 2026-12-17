@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   # Allow unfree packages
@@ -38,7 +38,15 @@
   # Grant the "input" group access to /dev/uinput so dotool (used by Handy for
   # dictation) can inject keystrokes on Wayland/KWin, which lacks the
   # virtual-keyboard protocol wtype depends on.
-  boot.kernelModules = [ "uinput" ];
+  boot.kernelModules = [ "uinput" "v4l2loopback" ];
+
+  # Virtual camera (/dev/video10) used by `facecam-bridge`. The Elgato Facecam
+  # only outputs raw UYVY, which Chromium/Electron (Teams, Chrome) can't use, so
+  # the bridge converts it to YUYV on this loopback device.
+  boot.extraModulePackages = [ config.boot.kernelPackages.v4l2loopback ];
+  boot.extraModprobeConfig = ''
+    options v4l2loopback devices=1 video_nr=10 card_label="Facecam (converted)" exclusive_caps=1
+  '';
   services.udev.extraRules = ''
     KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput", GROUP="input", MODE="0660"
 

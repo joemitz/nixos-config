@@ -22,6 +22,15 @@ let
     export LD_LIBRARY_PATH="${pkgs.libglvnd}/lib:/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
     exec "$HOME/Android/Sdk/emulator/emulator" -gpu host -no-audio "$@"
   '';
+
+  # Elgato Facecam only outputs raw UYVY, which Chromium/Electron can't use.
+  # This converts it to YUYV on the v4l2loopback device /dev/video10 ("Facecam
+  # (converted)"). Run it during a call, Ctrl+C to stop (it holds the camera open).
+  facecam-bridge = pkgs.writeShellScriptBin "facecam-bridge" ''
+    exec ${pkgs.ffmpeg}/bin/ffmpeg -hide_banner -loglevel warning \
+      -f v4l2 -input_format uyvy422 -video_size 1920x1080 -framerate 30 -i /dev/video1 \
+      -pix_fmt yuyv422 -f v4l2 /dev/video10
+  '';
 in
 {
   home.packages = [
@@ -35,6 +44,7 @@ in
     pkgs.android-tools
     pkgs.jdk17
     android-emulator
+    facecam-bridge
     pkgs.dotslash
 
     # Dev
