@@ -9,7 +9,8 @@ _:
 
   xdg.desktopEntries.guvcview = {
     name = "guvcview";
-    exec = "guvcview -z";
+    # Opens the converted virtual camera (see facecam-bridge); the Facecam is not /dev/video0
+    exec = "guvcview --device=/dev/video10 --format=YUYV --resolution=1920x1080";
     icon = "guvcview";
     terminal = false;
     categories = [ "AudioVideo" "Video" ];

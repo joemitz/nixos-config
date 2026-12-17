@@ -180,7 +180,7 @@ The activation script ensures proper file ownership to allow NH to update flake.
 - **alacritty.nix**: Terminal with moonfly theme, JetBrainsMono Nerd Font, pure black background (#000000), and a Shift+Enter binding that sends ESC+CR (same as Alt+Enter) so Claude Code inserts a newline
 - **firefox.nix**: Firefox browser enabled with explicit config path (.mozilla/firefox)
 - **nixd.nix**: Nixd language server configuration with nixpkgs, NixOS, and home-manager IDE features (autocomplete, diagnostics, go-to-definition, formatting)
-- **desktop-entries.nix**: XDG desktop entries for guvcview (with -z flag), tiny4linux-gui, and VSCodium (with Wayland support flags); NumLock enabled in KDE Plasma via kcminputrc configuration
+- **desktop-entries.nix**: XDG desktop entries for guvcview (opens the converted `/dev/video10` as YUYV 1920x1080, not the raw Facecam), tiny4linux-gui, and VSCodium (with Wayland support flags); NumLock enabled in KDE Plasma via kcminputrc configuration
 - **autostart.nix**: XDG autostart entries for application autostart (teams-for-linux configured as hidden with autostart disabled)
 
 ## Working with Packages
@@ -321,6 +321,7 @@ Auto-setup-remote is enabled for pushing new branches. Git LFS is configured. Cr
 - The Facecam only outputs raw UYVY, which Chromium/Electron apps (Teams, Chrome) can't use
 - `v4l2loopback` (kernel module from `config.boot.kernelPackages`, `devices=1 video_nr=10`, `exclusive_caps=1`) provides a virtual camera at `/dev/video10` labelled "Facecam (converted)"
 - `facecam-bridge` (home/packages.nix) runs ffmpeg to convert `/dev/video1` UYVY 1920x1080@30 into YUYV on `/dev/video10`. Run it during a call and Ctrl+C to stop, since it holds the camera open
+- The guvcview launcher (desktop-entries.nix) opens `/dev/video10` directly, so it works while the bridge is running
 - Select "Facecam (converted)" as the camera in the app. The module is built against the 6.6 LTS kernel, so it must be rebuilt if the kernel changes
 
 **Swap**:
