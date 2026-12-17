@@ -31,6 +31,13 @@ let
       -f v4l2 -input_format uyvy422 -video_size 1920x1080 -framerate 30 -i /dev/video1 \
       -pix_fmt yuyv422 -f v4l2 /dev/video10
   '';
+
+  # Slider GUI for the Elgato Facecam's controls (brightness, contrast, zoom, ...).
+  # Targets the real camera node, so it works while facecam-bridge / Teams stream.
+  facecam-ctl = pkgs.writeShellScriptBin "facecam-ctl" ''
+    export V4L2_CTL=${pkgs.v4l-utils}/bin/v4l2-ctl
+    exec ${pkgs.python3.withPackages (ps: [ ps.tkinter ])}/bin/python3 ${../pkgs/facecam-ctl.py} "$@"
+  '';
 in
 {
   home.packages = [
@@ -45,6 +52,7 @@ in
     pkgs.jdk17
     android-emulator
     facecam-bridge
+    facecam-ctl
     pkgs.dotslash
 
     # Dev

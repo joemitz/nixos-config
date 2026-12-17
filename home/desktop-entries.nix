@@ -9,12 +9,22 @@ _:
 
   xdg.desktopEntries.guvcview = {
     name = "guvcview";
-    # Opens the converted virtual camera (see facecam-bridge); the Facecam is not /dev/video0
-    exec = "guvcview --device=/dev/video10 --format=YUYV --resolution=1920x1080";
+    # Opens the converted virtual camera (see facecam-bridge); the Facecam is not /dev/video0.
+    # --capture=read because v4l2loopback allows only 2 mmap buffers and guvcview wants 3.
+    exec = "guvcview --device=/dev/video10 --format=YUYV --resolution=1920x1080 --capture=read";
     icon = "guvcview";
     terminal = false;
     categories = [ "AudioVideo" "Video" ];
     comment = "GTK UVC Viewer";
+  };
+
+  xdg.desktopEntries.facecam-ctl = {
+    name = "Facecam Controls";
+    exec = "facecam-ctl";
+    icon = "camera-web";
+    terminal = false;
+    categories = [ "AudioVideo" "Video" ];
+    comment = "Brightness, contrast, zoom and more for the Elgato Facecam";
   };
 
   xdg.desktopEntries.tiny4linux = {
