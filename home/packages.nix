@@ -129,7 +129,7 @@ in
     pkgs.slack
     pkgs.gimp
     pkgs.thunderbird
-    pkgs.bitwarden-desktop
+    pkgs-unstable.bitwarden-desktop
 
     # Remote Desktop
     pkgs.remmina
